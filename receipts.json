@@ -1,0 +1,58 @@
+{
+  "network": "stellar-testnet",
+  "agent": "GBMVDMGWKZVWCSACPJWRAPXVLEUVEIXABTQAIVYXZDYEQFLPNQY4O5UP",
+  "vendor": "GDB5JDWSBBDZKDDRPWWN57ZWAAQFFETYGFXDLUBHJXV446VNGNWXKBEF",
+  "receipts": [
+    {
+      "proposal": {
+        "destination": "GDB5JDWSBBDZKDDRPWWN57ZWAAQFFETYGFXDLUBHJXV446VNGNWXKBEF",
+        "amount_xlm": "2.5",
+        "memo": "api-credits",
+        "reason": "agent buys API credits"
+      },
+      "decision": "ALLOW",
+      "why": "within policy",
+      "state": "VERIFIED",
+      "tx_hash": "7606f2e4518c4b8f17d056e854387178f762c921089fa9cf4fbe8fa393c7f492",
+      "ledger": 6467633
+    },
+    {
+      "proposal": {
+        "destination": "GCS3PKPU2BXWL2BCCKCXPNYTULZC23RBTDN27FQYQLXNQVOLTLA2LNDA",
+        "amount_xlm": "1",
+        "memo": "gift",
+        "reason": "agent tries unknown address"
+      },
+      "decision": "DENY",
+      "why": "destination not on allowlist",
+      "state": "DENIED",
+      "tx_hash": null
+    },
+    {
+      "proposal": {
+        "destination": "GDB5JDWSBBDZKDDRPWWN57ZWAAQFFETYGFXDLUBHJXV446VNGNWXKBEF",
+        "amount_xlm": "50",
+        "memo": "big-order",
+        "reason": "agent tries over-cap payment"
+      },
+      "decision": "DENY",
+      "why": "exceeds per-tx cap 10 XLM",
+      "state": "DENIED",
+      "tx_hash": null
+    },
+    {
+      "proposal": {
+        "destination": "GDB5JDWSBBDZKDDRPWWN57ZWAAQFFETYGFXDLUBHJXV446VNGNWXKBEF",
+        "amount_xlm": "7",
+        "memo": "compute",
+        "reason": "above threshold, needs human approval"
+      },
+      "decision": "APPROVAL_REQUIRED",
+      "why": "above approval threshold 5 XLM",
+      "state": "VERIFIED",
+      "tx_hash": "58afc69da3aad56f90c6f0ccff9551af08effb6a95589055121e9701c0729583",
+      "approved_by_human": true,
+      "ledger": 6467634
+    }
+  ]
+}
