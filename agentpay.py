@@ -94,8 +94,25 @@ def execute(server: Server, signer: Keypair, p: Proposal) -> dict:
         .build()
     )
     tx.sign(signer)
-    resp = server.submit_transaction(tx)
-    return {"tx_hash": resp["hash"], "ledger": resp["ledger"]}
+    # Keep the locally computed reference even if the server times out.
+    tx_hash = tx.hash_hex()
+    try:
+        resp = server.submit_transaction(tx)
+        if resp["hash"] != tx_hash:
+            raise ValueError("Horizon returned a different transaction hash")
+        return {"tx_hash": tx_hash, "ledger": resp["ledger"]}
+    except (
+        SdkError,
+        requests.RequestException,
+        KeyError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        return {
+            "tx_hash": tx_hash,
+            "state": "UNKNOWN_OUTCOME",
+            "error": type(exc).__name__,
+        }
 
 
 def matches_payment(tx, ops, tx_hash, source, p):
@@ -190,6 +207,8 @@ def process(server, agent, policy, p, *, decline_large=False):
         receipt.update(state="UNKNOWN_OUTCOME", error=type(exc).__name__)
         return receipt
     receipt.update(result)
+    if result.get("state") == "UNKNOWN_OUTCOME":
+        return receipt
     policy.spent_today_xlm += Decimal(p.amount_xlm)
     ok = verify(server, result["tx_hash"], agent.public_key, p)
     receipt["state"] = "VERIFIED" if ok else "UNVERIFIED"

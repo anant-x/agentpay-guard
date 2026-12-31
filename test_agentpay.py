@@ -136,3 +136,35 @@ def test_verification_requires_exact_successful_native_payment():
     assert not matches(tx, [op, op])
     assert not matches(tx, [{**op, "amount": "NaN"}])
     assert not matches(tx, [{**op, "asset_type": "credit_alphanum4"}])
+
+
+@pytest.mark.parametrize("response", ["success", "timeout", "mismatch"])
+def test_sdk_payment_uses_exact_memo_and_retains_local_reference(response):
+    from stellar_sdk import Account, Keypair
+
+    agent, vendor = Keypair.random(), Keypair.random()
+    server = Mock()
+    server.load_account.return_value = Account(agent.public_key, 100)
+
+    def submit(tx):
+        if response == "timeout":
+            raise requests.Timeout()
+        return {
+            "hash": tx.hash_hex() if response == "success" else "wrong",
+            "ledger": 42,
+        }
+
+    server.submit_transaction.side_effect = submit
+    proposal = Proposal(vendor.public_key, "7", "é" * 14, "sample")
+    result = agentpay.execute(server, agent, proposal)
+    server.submit_transaction.assert_called_once()
+    envelope = server.submit_transaction.call_args.args[0]
+    assert result["tx_hash"] == envelope.hash_hex()
+    assert envelope.transaction.memo.memo_text == proposal.memo.encode()
+    (operation,) = envelope.transaction.operations
+    assert operation.destination.account_id == proposal.destination
+    assert operation.amount == proposal.amount_xlm
+    if response == "success":
+        assert result["ledger"] == 42
+    else:
+        assert result["state"] == "UNKNOWN_OUTCOME"
