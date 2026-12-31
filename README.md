@@ -1,58 +1,42 @@
-# AgentPay Guard — proof-gated payments for AI agents on Stellar
+# AgentPay Guard
 
-AI agents are starting to spend money: API credits, compute, data. Giving an
-agent a raw wallet is how you wake up to a drained account. AgentPay Guard
-puts a deterministic policy engine between the agent and the Stellar network:
+A testnet demonstration of spending limits for an agent buying API credits with Stellar XLM. Four scripted proposals exercise the same policy. No model or funded account is needed.
 
-**The model proposes. The policy decides. The human authorizes big spends.
-The chain verifies.**
+## Check the evidence without spending
 
-## How it works
+Use Python 3.12. The tests run offline. The last command reads two historical transactions from Horizon without creating wallets or sending payments.
 
-1. The agent submits a payment *proposal* (destination, amount, memo, reason).
-2. A deterministic policy engine — not the model — returns one of:
-   - `ALLOW` — allowlisted destination, within per-tx and daily caps, memo present
-   - `APPROVAL_REQUIRED` — above the approval threshold; a human must approve
-     that exact destination + amount + memo (approval is bound to the action)
-   - `DENY` — unknown destination, over cap, missing memo, or daily cap hit
-3. Allowed payments execute on Stellar (testnet in this demo).
-4. Every decision produces an **action receipt**. Executed payments are
-   independently verified against Horizon (amount + destination match) before
-   being marked `VERIFIED`. Executed ≠ verified.
-
-## Run it
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install stellar-sdk requests pytest
-.venv/bin/python -m pytest -q     # 7 policy tests
-.venv/bin/python agentpay.py      # live testnet demo, writes receipts.json
-.venv/bin/python agentpay.py --decline-large   # human declines the big payment
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+.venv/bin/python agentpay.py --verify-sample
 ```
 
-The demo creates fresh testnet wallets, funds them via Friendbot, then runs
-four proposals: a normal API-credit payment (allowed + verified), a payment
-to an unknown address (denied), an over-cap payment (denied), and an
-above-threshold payment (human exact-action approval, then verified).
+[Archived receipts](receipts.json) from 27 Dec 2026 include a [2.5 XLM payment](https://stellar.expert/explorer/testnet/tx/7606f2e4518c4b8f17d056e854387178f762c921089fa9cf4fbe8fa393c7f492) and a [7 XLM payment](https://stellar.expert/explorer/testnet/tx/58afc69da3aad56f90c6f0ccff9551af08effb6a95589055121e9701c0729583). The [original demo](https://github.com/anant-x/agentpay-guard/tree/dcaf6bd) simulated approval with a default boolean. Its `approved_by_human` flag records that simulation. The terminal prompt and stronger verification below were added **after Stellar Hacks Full Orbit**. Testnet resets may eventually remove the historical records.
 
-## Verified testnet evidence (27 Dec 2026 run)
+## Run the updated demo
 
-- Agent wallet: `GBMVDMGWKZVWCSACPJWRAPXVLEUVEIXABTQAIVYXZDYEQFLPNQY4O5UP`
-- 2.5 XLM payment, VERIFIED:
-  https://stellar.expert/explorer/testnet/tx/7606f2e4518c4b8f17d056e854387178f762c921089fa9cf4fbe8fa393c7f492
-- 7 XLM approved payment, VERIFIED:
-  https://stellar.expert/explorer/testnet/tx/58afc69da3aad56f90c6f0ccff9551af08effb6a95589055121e9701c0729583
-- Full receipts: `receipts.json`
+```sh
+.venv/bin/python agentpay.py --decline-large
+.venv/bin/python agentpay.py
+```
 
-## Who it's for
+Both commands create fresh Friendbot-funded wallets and send a small **testnet** payment. Each run writes to `demo-receipts.json` and leaves the archived evidence intact.
 
-Builders giving agents budgets (API/compute purchasing, agent commerce),
-student/team treasuries, and anyone who wants agent spending with caps,
-allowlists, approval gates and an audit trail instead of blind trust.
+| Proposal | Decision | Outcome |
+| --- | --- | --- |
+| 2.5 XLM to vendor | Allow | Submit and check Horizon |
+| 1 XLM to unknown account | Deny | No transaction |
+| 50 XLM to vendor | Deny | Exceeds 10 XLM per payment |
+| 7 XLM to vendor | Require approval | Only send if the operator types `APPROVE` at the prompt |
 
-## Honest limits
+The operator reviews the full destination, amount and memo for the same immutable proposal that is sent. A noninteractive run, EOF, any other reply or `--decline-large` declines. The prompt records local confirmation without authenticating a person's identity.
 
-Testnet demo with in-memory policy state. Production needs persistent spend
-tracking, key management (multisig/thresholds on the agent account — Stellar
-supports this natively), and mainnet asset support (e.g. USDC trustlines).
-Built during Stellar Hacks: Full Orbit (Dec 2026) by Anant Arora, first-year
-PolyU computing student. MIT licence.
+Payments must have a positive amount with at most seven decimal places and a printable memo of at most 28 UTF-8 bytes. The 25 XLM budget is in memory and resets each run. Above 5 XLM, approval is required even when both caps permit the payment.
+
+Verification checks the transaction hash, success, sender, text memo and exactly one successful native payment to the intended destination for the exact amount. An uncertain submission or failed verification stops the demo with a nonzero exit. Check the wallet before retrying.
+
+This is a single-process experiment. Real funds would require persistent accounting, authenticated one-time approvals, key custody and reconciliation.
+
+MIT · Anant Arora
