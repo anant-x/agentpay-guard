@@ -36,7 +36,7 @@ def test_deny_no_memo():
 
 
 def test_deny_daily_cap():
-    p = pol(spent_today_xlm=Decimal("24"))
+    p = pol(spent_today_xlm=Decimal(24))
     assert decide(p, Proposal(V, "2", "x", "r"))[0] == "DENY"
 
 
@@ -105,14 +105,14 @@ def test_timeout_never_retries_submission(monkeypatch):
 
 
 def test_verification_requires_exact_successful_native_payment():
-    tx = dict(
-        hash="abc",
-        successful=True,
-        operation_count=1,
-        source_account=S,
-        memo_type="text",
-        memo="api",
-    )
+    tx = {
+        "hash": "abc",
+        "successful": True,
+        "operation_count": 1,
+        "source_account": S,
+        "memo_type": "text",
+        "memo": "api",
+    }
     op = {
         "transaction_hash": "abc",
         "transaction_successful": True,

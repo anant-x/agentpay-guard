@@ -27,10 +27,10 @@ FRIENDBOT = "https://friendbot.stellar.org"
 @dataclass
 class Policy:
     allowlist: set = field(default_factory=set)  # destination public keys
-    per_tx_cap_xlm: Decimal = Decimal("10")
-    approval_threshold_xlm: Decimal = Decimal("5")  # above this: human approval
-    daily_cap_xlm: Decimal = Decimal("25")
-    spent_today_xlm: Decimal = Decimal("0")
+    per_tx_cap_xlm: Decimal = Decimal(10)
+    approval_threshold_xlm: Decimal = Decimal(5)  # above this: human approval
+    daily_cap_xlm: Decimal = Decimal(25)
+    spent_today_xlm: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
