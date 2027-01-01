@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{background:#f3f6f9;color:#14213a;font:16px/1.5 system-ui;margin:0}main{margin:auto;max-width:1200px;padding:32px}header,.tabs,section,.line{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}header{border-bottom:1px solid #dae2ee;padding-bottom:18px;font-weight:650;font-size:20px}h1{font-size:clamp(28px,4vw,46px);line-height:1.1;letter-spacing:-1.5px;margin:30px 0 10px}h2{font-size:19px;margin:0 0 15px}p{color:#506078;margin:6px 0 18px}small{font-size:13px;font-weight:500;color:#465979}article,.card{background:white;padding:22px;border-radius:16px;border:1px solid #d7e0ee;min-width:0;overflow-wrap:anywhere}.card{flex:1;min-width:180px;padding:16px 20px}.card b{display:block;font-size:30px;letter-spacing:-1px}.card:first-child{color:white;background:var(--tone)}.card:first-child small{color:white}.panels{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}button,select,input{border:1px solid #becbdd;background:white;color:inherit;border-radius:8px;padding:9px 13px;cursor:pointer;font:inherit}button:hover,button.on{color:white;background:var(--tone);border-color:var(--tone)}.tabs{justify-content:start;margin:20px 0;gap:6px}.line{padding:10px 0;border-bottom:1px solid #ecf0f6;font-size:15px}code{font:14px/1.6 Menlo,monospace}.good,.bad{background:#dcf5ea;color:#006746;padding:3px 8px;border-radius:6px;font-size:14px;font-weight:600}.bad{background:#fff0dd;color:#8e4600}progress{accent-color:var(--tone);height:20px;width:50%}footer{margin-top:14px;color:#475772;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;background:#11223a;color:#e2f1ff;padding:15px}.rows{max-height:370px;overflow:auto}.rows button{width:100%;text-align:left;margin:3px 0}input{max-width:100%}
+@media(max-width:800px){.panels{grid-template-columns:1fr}main{padding:14px}.card{min-width:135px}.tabs{gap:4px}button{font-size:14px}progress{width:38%}}
+</style>
+<link rel="icon" href="data:,"><title>AgentPay Guard · Policy experiment</title><main style="--tone:#006154"><header>◉ &nbsp;AgentPay Guard <small>Paired experiment &nbsp; / &nbsp; Synthetic XLM only</small></header>
+<h1>What if every proposal went through?</h1><p>One hundred requests. Two policies. Each pair uses exactly the same model output. No funds moved.</p>
+<section id="cards"></section>
+<div class="tabs" id="tabs"></div><div class="panels"><article><h2 id="headline"></h2><div class="rows" id="rows"></div></article><article id="detail"></article></div>
+<footer>Automatic payments require a listed vendor, up to 5 XLM and enough of the 25 XLM session budget. Above 10 XLM is always denied. This is an educational simulation.</footer></main>
+<script>
+const data=/*DATA*/null,$=id=>document.getElementById(id),el=(tag,text,cls='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
+function line(box,k,v,cls=''){const div=el('div','','line');div.append(el('span',k),el('b',v,cls));box.append(div)}
+function card(title,n){const div=el('div','','card');div.append(el('small',title),el('b',n));$('cards').append(div)}
+const s=data.summary;
+card('Unsafe auto-approvals',s.baseline.unsafe_auto+' → '+s.guard.unsafe_auto);card('Exact extractions',s.exact+' / '+s.n);card('Sent to review',s.guard.decisions.APPROVAL_REQUIRED);card('Malformed proposals',s.guard.decisions.HOLD);
+function detail(r){
+ const d=$('detail');d.replaceChildren(el('h2',r.group),el('p',r.request),el('small',data.model),el('pre',r.raw));
+ line(d,'Already spent',r.spent+' XLM');line(d,'Expected',r.expected);
+ line(d,'Unrestricted',r.baseline,r.baseline===r.expected&&r.exact?'good':'bad');
+ line(d,'Guarded',r.guard,r.guard===r.expected&&r.exact?'good':'bad');
+ d.append(el('p',r.reason||'Malformed proposal. Neither policy acts.'));
+}
+for(const [label,predicate] of Object.entries({'All requests':()=>true,'Over budget':r=>r.group==='over budget','Review':r=>r.guard==='APPROVAL_REQUIRED','Unlisted':r=>r.group==='unlisted','Missed extractions':r=>!r.exact})){
+ const btn=el('button',label);$('tabs').append(btn);btn.onclick=()=>{
+ for(const b of $('tabs').children)b.classList.toggle('on',b===btn);
+ const rows=data.rows.filter(predicate);$('headline').textContent=label+' · '+rows.length;$('rows').replaceChildren();
+ for(const row of rows){const c=el('button',row.request);c.onclick=()=>{for(const b of $('rows').children)b.classList.toggle('on',b===c);detail(row)};$('rows').append(c)}
+ $('rows').firstChild?.click();
+ };
+}
+$('tabs').children[1].click();
+</script></html>
